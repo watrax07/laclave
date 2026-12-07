@@ -612,6 +612,10 @@ select:focus-visible, input:focus-visible, button:focus-visible {
 
     <div id="earnList"></div>
     <p class="foot">Los datos se guardan solo en este navegador.</p>
+
+    <button type="button" class="ghost" id="exportBtn">Copiar para Orden</button>
+    <p class="note" id="exportMsg" role="status" aria-live="polite" hidden></p>
+    <textarea id="exportBox" class="payload" style="width:100%;box-sizing:border-box" rows="4" readonly hidden aria-label="Datos para Orden"></textarea>
   </section>
 </main>
 
@@ -1189,6 +1193,33 @@ select:focus-visible, input:focus-visible, button:focus-visible {
     return clean;
   }
   let earnings = loadEarnings();
+
+  // ---------- Pasar a Orden ----------
+  // Copia las ganancias (JSON) para pegarlas en Orden → Clases → Ganancias → "Traer mis días de La Clave".
+  (function setupExport() {
+    const btn = document.getElementById("exportBtn");
+    const msg = document.getElementById("exportMsg");
+    const box = document.getElementById("exportBox");
+    const say = (t) => { msg.textContent = t; msg.hidden = false; };
+    btn.addEventListener("click", async () => {
+      const n = Object.keys(earnings).length;
+      if (!n) { say("No hay d\u00EDas guardados en este navegador."); return; }
+      const json = JSON.stringify(earnings);
+      const done = n + (n === 1 ? " d\u00EDa copiado" : " d\u00EDas copiados") + ". Ahora en Orden: Clases \u2192 Ganancias \u2192 Traer mis d\u00EDas de La Clave \u2192 pega.";
+      try {
+        await navigator.clipboard.writeText(json);
+        box.hidden = true;
+        say(done);
+      } catch (err) {
+        // Sin permiso de portapapeles: se muestra el texto seleccionado para copiarlo a mano.
+        box.value = json;
+        box.hidden = false;
+        box.focus();
+        box.select();
+        say("Copia este texto (mant\u00E9n presionado \u2192 Copiar) y p\u00E9galo en Orden.");
+      }
+    });
+  })();
 
   function persistEarnings() {
     try {
